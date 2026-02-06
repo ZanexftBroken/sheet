@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Shoe Order Manager</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #FAFAFA;
+            --card-bg: #FFFFFF;
+            --text-main: #1A1A1A;
+            --accent-black: #000000;
+            --accent-gold: #D4AF37; 
+            --success-green: #28a745;
+            --danger-red: #dc3545;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            font-family: 'Outfit', sans-serif;
+            color: var(--text-main);
+            padding-bottom: 130px; /* Space for sticky bar */
+        }
+
+        /* Premium Card */
+        .premium-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.03);
+            padding: 20px;
+            border: 1px solid rgba(0,0,0,0.02);
+            margin-bottom: 20px;
+        }
+
+        /* Form Inputs */
+        .form-control {
+            background-color: #F2F2F7;
+            border: none;
+            border-radius: 12px;
+            padding: 14px;
+            font-size: 0.95rem;
+        }
+        .form-control:focus {
+            background-color: #fff;
+            box-shadow: 0 0 0 2px var(--accent-black);
+        }
+
+        /* Filter Label */
+        .filter-label {
+            font-size: 0.75rem; color: #888; font-weight: 600; text-transform: uppercase; margin-bottom: 5px; display: block;
+        }
+
+        /* Main Button */
+        .btn-main {
+            background-color: var(--accent-black);
+            color: white;
+            border-radius: 14px;
+            padding: 15px;
+            width: 100%;
+            border: none;
+            font-weight: 500;
+            transition: 0.3s;
+        }
+        .btn-main.update-mode {
+            background-color: var(--accent-gold); color: #000;
+        }
+
+        /* Order List Item */
+        .order-item {
+            display: flex; align-items: center; padding: 15px; margin-bottom: 12px;
+            background: #fff; border-radius: 16px; border: 1px solid rgba(0,0,0,0.04);
+            position: relative; overflow: hidden; transition: all 0.3s ease;
+        }
+        
+        /* Approved State */
+        .order-item.approved {
+            border: 1px solid var(--accent-gold); background: #FFFCF2; 
+        }
+
+        .shoe-thumb {
+            width: 60px; height: 60px; border-radius: 12px; object-fit: cover;
+            background-color: #f0f0f0; margin-right: 15px;
+        }
+
+        /* Action Buttons */
+        .action-btn {
+            width: 32px; height: 32px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            border: none; margin-left: 6px; font-size: 0.9rem;
+            cursor: pointer; transition: 0.2s;
+        }
+        .btn-edit { background: #f0f0f0; color: #333; }
+        .btn-approve { background: #e8f5e9; color: var(--success-green); }
+        .btn-delete { background: #fff0f1; color: var(--danger-red); } /* New Delete Button Style */
+        
+        .status-badge {
+            position: absolute; top: 0; right: 0; background: var(--accent-gold);
+            color: white; font-size: 0.6rem; padding: 2px 8px;
+            border-bottom-left-radius: 10px; text-transform: uppercase;
+            font-weight: 600; display: none;
+        }
+        .order-item.approved .status-badge { display: block; }
+        
+        /* Hide actions if approved */
+        .order-item.approved .btn-approve, 
+        .order-item.approved .btn-edit,
+        .order-item.approved .btn-delete { display: none; } 
+
+        .order-date { font-size: 0.7rem; color: #999; margin-top: 4px; }
+
+        /* Sticky Footer */
+        .sticky-total {
+            position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%);
+            width: 92%; max-width: 600px; background: #1A1A1A; color: white;
+            padding: 15px 25px; border-radius: 50px; display: flex;
+            justify-content: space-between; align-items: center;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.25); z-index: 100;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container py-4" style="max-width: 600px;">
+    
+    <div class="d-flex justify-content-between align-items-center mb-3 px-2">
+        <h2 class="mb-0 fw-bold">Orders</h2>
+        <button class="btn btn-sm btn-light rounded-pill px-3" onclick="resetForm()">Clear Form</button>
+    </div>
+
+    <div class="premium-card">
+        <h6 class="mb-3 fw-bold"><i class="bi bi-calendar-range me-2"></i>Filter by Date</h6>
+        <div class="row g-2">
+            <div class="col-5">
+                <span class="filter-label">From</span>
+                <input type="date" id="filterStartDate" class="form-control py-2" style="font-size: 0.8rem;">
+            </div>
+            <div class="col-5">
+                <span class="filter-label">To</span>
+                <input type="date" id="filterEndDate" class="form-control py-2" style="font-size: 0.8rem;">
+            </div>
+            <div class="col-2 d-flex align-items-end">
+                <button class="btn btn-secondary w-100 py-2" onclick="clearFilter()" style="border-radius: 12px;">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="premium-card">
+        <form id="orderForm">
+            <input type="hidden" id="editId">
+            <input type="hidden" id="currentImage">
+
+            <div class="mb-3">
+                <input type="text" class="form-control" id="customerName" placeholder="Customer Name" required>
+            </div>
+            <div class="mb-3">
+                <input type="text" class="form-control" id="customerAddress" placeholder="Address" required>
+            </div>
+            <div class="row g-2 mb-3">
+                <div class="col-6">
+                    <input type="number" class="form-control" id="shoePrice" placeholder="Price (Ks)" required>
+                </div>
+                <div class="col-6">
+                    <input type="file" class="form-control px-2" id="shoeImage" accept="image/*" style="font-size: 0.8rem;">
+                </div>
+            </div>
+            <button type="submit" id="submitBtn" class="btn-main">Register Order</button>
+        </form>
+    </div>
+
+    <div class="px-1">
+        <h5 class="mb-3 text-muted" style="font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px;">Transactions</h5>
+        <div id="orderListContainer">
+            <div class="text-center py-5 text-muted">Loading...</div>
+        </div>
+    </div>
+
+</div>
+
+<div class="sticky-total">
+    <div class="d-flex flex-column">
+        <span style="font-size: 0.7rem; opacity: 0.7; text-transform: uppercase;">Filtered Count</span>
+        <span style="font-weight: 600;"><span id="totalCount">0</span> Records</span>
+    </div>
+    <div class="text-end">
+        <span style="font-size: 0.7rem; opacity: 0.7; text-transform: uppercase;">Total Revenue</span>
+        <div style="font-weight: 600; font-size: 1.2rem;"><span id="grandTotal">0</span> Ks</div>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    // Added deleteDoc
+    import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyD6txNwU9zsYWeDjrSTf25k20ZgZA0CBGc",
+      authDomain: "made-with-love-by-me-2dee6.firebaseapp.com",
+      databaseURL: "https://made-with-love-by-me-2dee6-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "made-with-love-by-me-2dee6",
+      storageBucket: "made-with-love-by-me-2dee6.firebasestorage.app",
+      messagingSenderId: "100906722681",
+      appId: "1:100906722681:web:80dc4caec22a2dae91fba8",
+      measurementId: "G-H6EXJDKH3E"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const orderForm = document.getElementById('orderForm');
+    const orderListContainer = document.getElementById('orderListContainer');
+    const grandTotalEl = document.getElementById('grandTotal');
+    const totalCountEl = document.getElementById('totalCount');
+    const submitBtn = document.getElementById('submitBtn');
+    
+    // Date Filters
+    const startDateInput = document.getElementById('filterStartDate');
+    const endDateInput = document.getElementById('filterEndDate');
+
+    let allOrders = [];
+
+    // 1. Submit Logic
+    orderForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        submitBtn.disabled = true;
+        submitBtn.innerText = "Processing...";
+
+        const editId = document.getElementById('editId').value;
+        const name = document.getElementById('customerName').value;
+        const address = document.getElementById('customerAddress').value;
+        const price = parseFloat(document.getElementById('shoePrice').value);
+        const imageInput = document.getElementById('shoeImage').files[0];
+        const currentImage = document.getElementById('currentImage').value;
+
+        let finalImage = currentImage || "https://placehold.co/100x100/eeeeee/999999?text=Shoe";
+        if (imageInput) {
+            finalImage = await new Promise(r => {
+                const reader = new FileReader();
+                reader.readAsDataURL(imageInput);
+                reader.onload = () => r(reader.result);
+            });
+        }
+
+        try {
+            if (editId) {
+                await updateDoc(doc(db, "orders", editId), {
+                    name, address, price, image: finalImage
+                });
+            } else {
+                await addDoc(collection(db, "orders"), {
+                    name, address, price, image: finalImage,
+                    status: 'pending',
+                    timestamp: Date.now()
+                });
+            }
+            resetForm();
+        } catch (err) { alert(err.message); } 
+        finally { submitBtn.disabled = false; submitBtn.innerText = editId ? "Update Order" : "Register Order"; }
+    });
+
+    // 2. Realtime Fetch
+    const q = query(collection(db, "orders"), orderBy("timestamp", "desc"));
+    
+    onSnapshot(q, (snapshot) => {
+        allOrders = [];
+        snapshot.forEach(doc => {
+            allOrders.push({ id: doc.id, ...doc.data() });
+        });
+        renderList();
+    });
+
+    // Render Function
+    function renderList() {
+        orderListContainer.innerHTML = "";
+        let totalMoney = 0;
+        let count = 0;
+
+        const startStr = startDateInput.value;
+        const endStr = endDateInput.value;
+
+        const filteredOrders = allOrders.filter(order => {
+            if (!startStr && !endStr) return true;
+            const orderDate = new Date(order.timestamp).toISOString().split('T')[0];
+            if (startStr && orderDate < startStr) return false;
+            if (endStr && orderDate > endStr) return false;
+            return true;
+        });
+
+        if (filteredOrders.length === 0) {
+            orderListContainer.innerHTML = '<div class="text-center py-5 text-muted">No orders found.</div>';
+        }
+
+        filteredOrders.forEach(data => {
+            totalMoney += data.price;
+            count++;
+            
+            const isApproved = data.status === 'approved';
+            const dateObj = new Date(data.timestamp);
+            const dateStr = dateObj.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+            const timeStr = dateObj.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+
+            // Added Delete Button to HTML below
+            const itemHTML = `
+                <div class="order-item ${isApproved ? 'approved' : ''}">
+                    <div class="status-badge">Approved</div>
+                    <img src="${data.image}" class="shoe-thumb" alt="shoe">
+                    
+                    <div class="flex-grow-1 pe-2">
+                        <div class="fw-bold text-truncate">${data.name}</div>
+                        <div class="order-date"><i class="bi bi-clock"></i> ${dateStr} • ${timeStr}</div>
+                        <div class="text-muted small text-truncate mt-1">${data.address}</div>
+                        <div class="fw-bold mt-1" style="color: ${isApproved ? '#D4AF37' : 'inherit'}">
+                            ${data.price.toLocaleString()} Ks
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-column gap-2">
+                        ${!isApproved ? `
+                            <button class="action-btn btn-edit" onclick="triggerEdit('${data.id}', '${data.name}', '${data.address}', '${data.price}', '${data.image}')">
+                                <i class="bi bi-pencil-fill"></i>
+                            </button>
+                            <button class="action-btn btn-delete" onclick="triggerDelete('${data.id}')">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                            <button class="action-btn btn-approve" onclick="triggerApprove('${data.id}')">
+                                <i class="bi bi-check-lg"></i>
+                            </button>
+                        ` : '<i class="bi bi-patch-check-fill text-warning fs-3"></i>'}
+                    </div>
+                </div>
+            `;
+            orderListContainer.insertAdjacentHTML('beforeend', itemHTML);
+        });
+
+        grandTotalEl.innerText = totalMoney.toLocaleString();
+        totalCountEl.innerText = count;
+    }
+
+    startDateInput.addEventListener('change', renderList);
+    endDateInput.addEventListener('change', renderList);
+
+    // Global Functions
+    window.triggerEdit = (id, name, address, price, image) => {
+        document.getElementById('editId').value = id;
+        document.getElementById('customerName').value = name;
+        document.getElementById('customerAddress').value = address;
+        document.getElementById('shoePrice').value = price;
+        document.getElementById('currentImage').value = image;
+        const btn = document.getElementById('submitBtn');
+        btn.innerText = "Update Order";
+        btn.classList.add('update-mode');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.triggerApprove = async (id) => {
+        if(confirm("Confirm approval? (Cannot be edited after)")) {
+            await updateDoc(doc(db, "orders", id), { status: 'approved' });
+        }
+    };
+
+    // New Delete Function
+    window.triggerDelete = async (id) => {
+        if(confirm("ဖျက်မည်မှာ သေချာပါသလား? (ပြန်ယူ၍ မရနိုင်ပါ)")) {
+            try {
+                await deleteDoc(doc(db, "orders", id));
+            } catch(e) {
+                alert("Error deleting: " + e.message);
+            }
+        }
+    };
+
+    window.resetForm = () => {
+        document.getElementById('orderForm').reset();
+        document.getElementById('editId').value = "";
+        document.getElementById('currentImage').value = "";
+        const btn = document.getElementById('submitBtn');
+        btn.innerText = "Register Order";
+        btn.classList.remove('update-mode');
+    };
+
+    window.clearFilter = () => {
+        startDateInput.value = "";
+        endDateInput.value = "";
+        renderList();
+    }
+</script>
+
+</body>
+</html>
