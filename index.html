@@ -3,199 +3,262 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Shoe Order Manager</title>
+    <title>Cool Chips Manager</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     
     <style>
+        /* --- SOLID DARK PREMIUM THEME (High Contrast Fix) --- */
         :root {
-            --bg-color: #FAFAFA;
-            --card-bg: #FFFFFF;
-            --text-main: #1A1A1A;
-            --accent-black: #000000;
-            --accent-gold: #D4AF37; 
-            --success-green: #28a745;
-            --danger-red: #dc3545;
+            --bg-body: #050505; /* Deepest Black */
+            --bg-card: #141414; /* Card Black */
+            --bg-input: #222222;
+            
+            --text-main: #ffffff;
+            --text-secondary: #e0e0e0; /* Bright Grey for readability */
+            
+            --accent-gold: #FFD700; 
+            --accent-silver: #e2e8f0;
+            --danger-red: #ff4d4d;
         }
 
         body {
-            background-color: var(--bg-color);
-            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-body);
             color: var(--text-main);
-            padding-bottom: 130px; /* Space for sticky bar */
+            font-family: 'Outfit', sans-serif;
+            min-height: 100vh;
+            padding-bottom: 160px;
         }
 
-        /* Premium Card */
-        .premium-card {
-            background: var(--card-bg);
+        /* --- DASHBOARD OVERLAY --- */
+        #statsOverlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95);
+            backdrop-filter: blur(8px);
+            z-index: 2000;
+            display: none; 
+            align-items: center; justify-content: center;
+        }
+        #statsOverlay.active { display: flex; animation: fadeIn 0.3s ease; }
+
+        .stats-card {
+            background: #111;
+            border: 1px solid #333;
             border-radius: 20px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.03);
-            padding: 20px;
-            border: 1px solid rgba(0,0,0,0.02);
-            margin-bottom: 20px;
+            padding: 30px;
+            width: 90%; max-width: 400px;
+            text-align: center;
+            box-shadow: 0 0 40px rgba(255, 215, 0, 0.15);
         }
 
-        /* Form Inputs */
+        .stat-box {
+            background: #000; border-radius: 15px; padding: 20px; margin-bottom: 15px;
+            border: 1px solid #333;
+        }
+
+        /* --- MAIN UI --- */
+        .brand-title { color: white; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+        
+        .dark-card {
+            background-color: var(--bg-card);
+            border: 1px solid #2a2a2a;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+            margin-bottom: 15px;
+        }
+
         .form-control {
-            background-color: #F2F2F7;
-            border: none;
-            border-radius: 12px;
-            padding: 14px;
-            font-size: 0.95rem;
+            background-color: var(--bg-input);
+            border: 1px solid #444;
+            color: white;
+            border-radius: 10px;
+            padding: 12px;
         }
         .form-control:focus {
-            background-color: #fff;
-            box-shadow: 0 0 0 2px var(--accent-black);
+            background-color: #333; border-color: var(--accent-gold); color: white; box-shadow: none;
         }
+        .form-label { color: #aaa; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; }
 
-        /* Filter Label */
-        .filter-label {
-            font-size: 0.75rem; color: #888; font-weight: 600; text-transform: uppercase; margin-bottom: 5px; display: block;
+        /* Buttons */
+        .btn-premium {
+            background: linear-gradient(135deg, #FFD700 0%, #FDB931 100%);
+            border: none; color: #000; font-weight: 700;
+            border-radius: 12px; padding: 14px; width: 100%;
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.3);
         }
-
-        /* Main Button */
-        .btn-main {
-            background-color: var(--accent-black);
-            color: white;
-            border-radius: 14px;
-            padding: 15px;
-            width: 100%;
-            border: none;
-            font-weight: 500;
-            transition: 0.3s;
-        }
-        .btn-main.update-mode {
-            background-color: var(--accent-gold); color: #000;
-        }
+        .btn-premium:active { transform: scale(0.98); }
 
         /* Order List Item */
         .order-item {
-            display: flex; align-items: center; padding: 15px; margin-bottom: 12px;
-            background: #fff; border-radius: 16px; border: 1px solid rgba(0,0,0,0.04);
-            position: relative; overflow: hidden; transition: all 0.3s ease;
-        }
-        
-        /* Approved State */
-        .order-item.approved {
-            border: 1px solid var(--accent-gold); background: #FFFCF2; 
+            background-color: var(--bg-card);
+            border: 1px solid #333;
+            border-radius: 16px;
+            padding: 15px;
+            margin-bottom: 15px;
+            position: relative;
         }
 
-        .shoe-thumb {
-            width: 60px; height: 60px; border-radius: 12px; object-fit: cover;
-            background-color: #f0f0f0; margin-right: 15px;
+        /* TEXT VISIBILITY FIXES */
+        .customer-name {
+            font-size: 1.15rem; font-weight: 700; color: #ffffff; /* Pure White */
+            margin-bottom: 4px; display: block;
+        }
+        .address-text {
+            color: #d1d5db; /* Very Light Grey (High Contrast) */
+            font-size: 0.9rem;
+            margin-bottom: 6px;
+        }
+        
+        /* Status Indicators */
+        .status-dot {
+            height: 10px; width: 10px; border-radius: 50%; display: inline-block; margin-right: 5px;
+        }
+        .dot-paid { background: var(--accent-gold); box-shadow: 0 0 8px var(--accent-gold); }
+        .dot-shipped { background: var(--accent-silver); box-shadow: 0 0 8px var(--accent-silver); }
+
+        .shoe-img {
+            width: 80px; height: 80px; border-radius: 10px; object-fit: cover;
+            background: #222; border: 1px solid #444;
         }
 
         /* Action Buttons */
-        .action-btn {
-            width: 32px; height: 32px; border-radius: 50%;
-            display: flex; align-items: center; justify-content: center;
-            border: none; margin-left: 6px; font-size: 0.9rem;
-            cursor: pointer; transition: 0.2s;
+        .btn-icon {
+            width: 40px; height: 40px; border-radius: 10px; border: 1px solid #444;
+            background: #222; color: #ccc; display: flex; align-items: center; justify-content: center;
+            cursor: pointer; margin-left: 8px; transition: 0.2s;
         }
-        .btn-edit { background: #f0f0f0; color: #333; }
-        .btn-approve { background: #e8f5e9; color: var(--success-green); }
-        .btn-delete { background: #fff0f1; color: var(--danger-red); } /* New Delete Button Style */
+        .btn-collect { background: var(--accent-gold); color: #000; border: none; }
         
-        .status-badge {
-            position: absolute; top: 0; right: 0; background: var(--accent-gold);
-            color: white; font-size: 0.6rem; padding: 2px 8px;
-            border-bottom-left-radius: 10px; text-transform: uppercase;
-            font-weight: 600; display: none;
-        }
-        .order-item.approved .status-badge { display: block; }
-        
-        /* Hide actions if approved */
-        .order-item.approved .btn-approve, 
-        .order-item.approved .btn-edit,
-        .order-item.approved .btn-delete { display: none; } 
-
-        .order-date { font-size: 0.7rem; color: #999; margin-top: 4px; }
-
         /* Sticky Footer */
-        .sticky-total {
-            position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%);
-            width: 92%; max-width: 600px; background: #1A1A1A; color: white;
-            padding: 15px 25px; border-radius: 50px; display: flex;
-            justify-content: space-between; align-items: center;
-            box-shadow: 0 15px 35px rgba(0,0,0,0.25); z-index: 100;
+        .sticky-footer {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            width: 95%; max-width: 600px;
+            background: #111;
+            border: 1px solid #444; border-radius: 30px;
+            padding: 15px 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.9);
+            z-index: 100;
         }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
     </style>
 </head>
 <body>
 
+<div id="statsOverlay" onclick="closeStats()">
+    <div class="stats-card" onclick="event.stopPropagation()">
+        <h4 class="text-white mb-4 fw-bold" style="letter-spacing: 2px;">TOTAL COLLECTED</h4>
+        
+        <div class="stat-box">
+            <small class="text-muted text-uppercase d-block mb-1">Total Amount</small>
+            <div class="fs-1 fw-bold text-warning" style="text-shadow: 0 0 15px rgba(255,215,0,0.3);">
+                <span id="dashCollectedMoney">0</span> <span class="fs-6">Ks</span>
+            </div>
+        </div>
+
+        <div class="stat-box">
+            <small class="text-muted text-uppercase d-block mb-1">Shoes Sold (Paid)</small>
+            <div class="fs-1 fw-bold text-white">
+                <span id="dashCollectedCount">0</span> <span class="fs-6">Pairs</span>
+            </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-top border-secondary">
+            <div class="d-flex justify-content-between text-muted small">
+                <span>Pending Money:</span>
+                <span id="dashPendingMoney" class="text-white">0 Ks</span>
+            </div>
+            <div class="progress mt-2" style="height: 6px; background: #333;">
+                <div id="dashProgressBar" class="progress-bar bg-warning" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <button class="btn btn-outline-light rounded-pill mt-4 w-100" onclick="closeStats()">Close</button>
+    </div>
+</div>
+
 <div class="container py-4" style="max-width: 600px;">
     
-    <div class="d-flex justify-content-between align-items-center mb-3 px-2">
-        <h2 class="mb-0 fw-bold">Orders</h2>
-        <button class="btn btn-sm btn-light rounded-pill px-3" onclick="resetForm()">Clear Form</button>
-    </div>
-
-    <div class="premium-card">
-        <h6 class="mb-3 fw-bold"><i class="bi bi-calendar-range me-2"></i>Filter by Date</h6>
-        <div class="row g-2">
-            <div class="col-5">
-                <span class="filter-label">From</span>
-                <input type="date" id="filterStartDate" class="form-control py-2" style="font-size: 0.8rem;">
-            </div>
-            <div class="col-5">
-                <span class="filter-label">To</span>
-                <input type="date" id="filterEndDate" class="form-control py-2" style="font-size: 0.8rem;">
-            </div>
-            <div class="col-2 d-flex align-items-end">
-                <button class="btn btn-secondary w-100 py-2" onclick="clearFilter()" style="border-radius: 12px;">
-                    <i class="bi bi-arrow-counterclockwise"></i>
-                </button>
-            </div>
+    <div class="d-flex justify-content-between align-items-center mb-4 px-1">
+        <div>
+            <h3 class="brand-title mb-0">Cool Chips</h3>
+            <small class="text-secondary">MANAGER</small>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-dark border-secondary" onclick="openStats()">
+                <i class="bi bi-bar-chart-fill text-warning"></i>
+            </button>
+            <button class="btn btn-outline-light" onclick="resetForm()">
+                + New
+            </button>
         </div>
     </div>
 
-    <div class="premium-card">
+    <div class="dark-card">
         <form id="orderForm">
             <input type="hidden" id="editId">
             <input type="hidden" id="currentImage">
+            <input type="hidden" id="currentStatus" value="pending">
 
-            <div class="mb-3">
-                <input type="text" class="form-control" id="customerName" placeholder="Customer Name" required>
+            <div class="row g-2 mb-2">
+                <div class="col-8">
+                    <label class="form-label">Customer Name</label>
+                    <input type="text" class="form-control" id="customerName" required placeholder="Name">
+                </div>
+                <div class="col-4">
+                    <label class="form-label">Size</label>
+                    <input type="text" class="form-control text-center" id="shoeSize" required placeholder="38">
+                </div>
             </div>
-            <div class="mb-3">
-                <input type="text" class="form-control" id="customerAddress" placeholder="Address" required>
+            <div class="mb-2">
+                <label class="form-label">Address</label>
+                <input type="text" class="form-control" id="customerAddress" required placeholder="City/Town">
             </div>
             <div class="row g-2 mb-3">
                 <div class="col-6">
-                    <input type="number" class="form-control" id="shoePrice" placeholder="Price (Ks)" required>
+                    <label class="form-label">Price (Ks)</label>
+                    <input type="number" class="form-control" id="shoePrice" required>
                 </div>
                 <div class="col-6">
-                    <input type="file" class="form-control px-2" id="shoeImage" accept="image/*" style="font-size: 0.8rem;">
+                    <label class="form-label">Photo</label>
+                    <input type="file" class="form-control px-2" id="shoeImage" accept="image/*">
                 </div>
             </div>
-            <button type="submit" id="submitBtn" class="btn-main">Register Order</button>
+            <button type="submit" id="submitBtn" class="btn-premium">REGISTER ORDER</button>
         </form>
     </div>
 
-    <div class="px-1">
-        <h5 class="mb-3 text-muted" style="font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px;">Transactions</h5>
-        <div id="orderListContainer">
-            <div class="text-center py-5 text-muted">Loading...</div>
-        </div>
+    <div class="mb-3 px-1">
+        <input type="text" id="searchInput" class="form-control" placeholder="🔍 Search Name..." style="background: #111;">
+    </div>
+
+    <div id="orderListContainer">
+        <div class="text-center py-5 text-muted">Loading...</div>
     </div>
 
 </div>
 
-<div class="sticky-total">
-    <div class="d-flex flex-column">
-        <span style="font-size: 0.7rem; opacity: 0.7; text-transform: uppercase;">Filtered Count</span>
-        <span style="font-weight: 600;"><span id="totalCount">0</span> Records</span>
-    </div>
-    <div class="text-end">
-        <span style="font-size: 0.7rem; opacity: 0.7; text-transform: uppercase;">Total Revenue</span>
-        <div style="font-weight: 600; font-size: 1.2rem;"><span id="grandTotal">0</span> Ks</div>
+<div class="sticky-footer">
+    <div class="row text-center align-items-center g-0">
+        <div class="col-4 border-end border-secondary">
+            <small class="text-muted d-block" style="font-size: 0.65rem;">ALL ORDERS</small>
+            <span class="fw-bold text-white fs-5" id="totalCount">0</span>
+        </div>
+        <div class="col-4 border-end border-secondary">
+            <small class="text-muted d-block" style="font-size: 0.65rem;">EXPECTED</small>
+            <span class="fw-bold text-white" id="expectedTotal">0</span>
+        </div>
+        <div class="col-4" onclick="openStats()">
+            <small class="text-warning d-block fw-bold" style="font-size: 0.65rem;">COLLECTED</small>
+            <span class="fw-bold text-warning fs-5" id="collectedTotal">0</span>
+        </div>
     </div>
 </div>
 
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-    // Added deleteDoc
     import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -214,17 +277,24 @@
 
     const orderForm = document.getElementById('orderForm');
     const orderListContainer = document.getElementById('orderListContainer');
-    const grandTotalEl = document.getElementById('grandTotal');
-    const totalCountEl = document.getElementById('totalCount');
     const submitBtn = document.getElementById('submitBtn');
     
-    // Date Filters
-    const startDateInput = document.getElementById('filterStartDate');
-    const endDateInput = document.getElementById('filterEndDate');
+    // Stats Elements
+    const totalCountEl = document.getElementById('totalCount');
+    const expectedTotalEl = document.getElementById('expectedTotal');
+    const collectedTotalEl = document.getElementById('collectedTotal');
+    const searchInput = document.getElementById('searchInput');
+
+    // Dashboard Elements
+    const statsOverlay = document.getElementById('statsOverlay');
+    const dashCollectedMoney = document.getElementById('dashCollectedMoney');
+    const dashCollectedCount = document.getElementById('dashCollectedCount');
+    const dashPendingMoney = document.getElementById('dashPendingMoney');
+    const dashProgressBar = document.getElementById('dashProgressBar');
 
     let allOrders = [];
 
-    // 1. Submit Logic
+    // --- FORM SUBMIT ---
     orderForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         submitBtn.disabled = true;
@@ -232,12 +302,13 @@
 
         const editId = document.getElementById('editId').value;
         const name = document.getElementById('customerName').value;
+        const size = document.getElementById('shoeSize').value;
         const address = document.getElementById('customerAddress').value;
         const price = parseFloat(document.getElementById('shoePrice').value);
-        const imageInput = document.getElementById('shoeImage').files[0];
         const currentImage = document.getElementById('currentImage').value;
+        const imageInput = document.getElementById('shoeImage').files[0];
 
-        let finalImage = currentImage || "https://placehold.co/100x100/eeeeee/999999?text=Shoe";
+        let finalImage = currentImage || "https://placehold.co/150x150/121212/333333?text=IMG"; 
         if (imageInput) {
             finalImage = await new Promise(r => {
                 const reader = new FileReader();
@@ -248,146 +319,139 @@
 
         try {
             if (editId) {
-                await updateDoc(doc(db, "orders", editId), {
-                    name, address, price, image: finalImage
-                });
+                await updateDoc(doc(db, "orders", editId), { name, size, address, price, image: finalImage });
             } else {
                 await addDoc(collection(db, "orders"), {
-                    name, address, price, image: finalImage,
-                    status: 'pending',
-                    timestamp: Date.now()
+                    name, size, address, price, image: finalImage,
+                    status: 'pending', timestamp: Date.now()
                 });
             }
             resetForm();
         } catch (err) { alert(err.message); } 
-        finally { submitBtn.disabled = false; submitBtn.innerText = editId ? "Update Order" : "Register Order"; }
+        finally { submitBtn.disabled = false; submitBtn.innerText = editId ? "UPDATE ORDER" : "REGISTER ORDER"; }
     });
 
-    // 2. Realtime Fetch
+    // --- REALTIME DATA ---
     const q = query(collection(db, "orders"), orderBy("timestamp", "desc"));
-    
     onSnapshot(q, (snapshot) => {
         allOrders = [];
-        snapshot.forEach(doc => {
-            allOrders.push({ id: doc.id, ...doc.data() });
-        });
-        renderList();
+        snapshot.forEach(docSnap => allOrders.push({ id: docSnap.id, ...docSnap.data() }));
+        renderOrders();
     });
 
-    // Render Function
-    function renderList() {
+    function renderOrders() {
         orderListContainer.innerHTML = "";
-        let totalMoney = 0;
         let count = 0;
+        let expected = 0;
+        let collected = 0;
+        let collectedCount = 0; // New Counter for Paid Pairs
 
-        const startStr = startDateInput.value;
-        const endStr = endDateInput.value;
+        const searchText = searchInput.value.toLowerCase();
 
-        const filteredOrders = allOrders.filter(order => {
-            if (!startStr && !endStr) return true;
-            const orderDate = new Date(order.timestamp).toISOString().split('T')[0];
-            if (startStr && orderDate < startStr) return false;
-            if (endStr && orderDate > endStr) return false;
-            return true;
+        const filtered = allOrders.filter(order => {
+            return order.name.toLowerCase().includes(searchText) || order.address.toLowerCase().includes(searchText);
         });
 
-        if (filteredOrders.length === 0) {
-            orderListContainer.innerHTML = '<div class="text-center py-5 text-muted">No orders found.</div>';
+        if (filtered.length === 0) {
+            orderListContainer.innerHTML = `<div class="text-center py-5 text-muted">No orders found</div>`;
         }
 
-        filteredOrders.forEach(data => {
-            totalMoney += data.price;
+        filtered.forEach(order => {
             count++;
+            expected += order.price;
             
-            const isApproved = data.status === 'approved';
-            const dateObj = new Date(data.timestamp);
-            const dateStr = dateObj.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-            const timeStr = dateObj.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+            if (order.status === 'paid') {
+                collected += order.price;
+                collectedCount++; // Increment Paid Count
+            }
 
-            // Added Delete Button to HTML below
-            const itemHTML = `
-                <div class="order-item ${isApproved ? 'approved' : ''}">
-                    <div class="status-badge">Approved</div>
-                    <img src="${data.image}" class="shoe-thumb" alt="shoe">
-                    
-                    <div class="flex-grow-1 pe-2">
-                        <div class="fw-bold text-truncate">${data.name}</div>
-                        <div class="order-date"><i class="bi bi-clock"></i> ${dateStr} • ${timeStr}</div>
-                        <div class="text-muted small text-truncate mt-1">${data.address}</div>
-                        <div class="fw-bold mt-1" style="color: ${isApproved ? '#D4AF37' : 'inherit'}">
-                            ${data.price.toLocaleString()} Ks
+            // Fix for undefined size
+            const displaySize = order.size ? order.size : '-';
+            
+            // Status Icons
+            let statusBadge = '';
+            if (order.status === 'paid') statusBadge = `<div class="text-warning small mb-1"><span class="status-dot dot-paid"></span>PAID</div>`;
+            else if (order.status === 'shipped') statusBadge = `<div class="text-secondary small mb-1"><span class="status-dot dot-shipped"></span>DELIVERED</div>`;
+
+            const html = `
+                <div class="order-item">
+                    <div class="d-flex align-items-center">
+                        <img src="${order.image}" class="shoe-img">
+                        <div class="ms-3 flex-grow-1">
+                            ${statusBadge}
+                            <span class="customer-name">${order.name}</span>
+                            
+                            <div class="address-text">
+                                <i class="bi bi-geo-alt-fill text-warning me-1"></i>${order.address}
+                            </div>
+                            
+                            <div class="d-flex justify-content-between align-items-center mt-2">
+                                <span class="badge border border-secondary text-secondary">Size: ${displaySize}</span>
+                                <span class="fw-bold fs-5 ${order.status === 'paid' ? 'text-warning' : 'text-white'}">
+                                    ${order.price.toLocaleString()} Ks
+                                </span>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="d-flex flex-column gap-2">
-                        ${!isApproved ? `
-                            <button class="action-btn btn-edit" onclick="triggerEdit('${data.id}', '${data.name}', '${data.address}', '${data.price}', '${data.image}')">
-                                <i class="bi bi-pencil-fill"></i>
-                            </button>
-                            <button class="action-btn btn-delete" onclick="triggerDelete('${data.id}')">
-                                <i class="bi bi-trash"></i>
-                            </button>
-                            <button class="action-btn btn-approve" onclick="triggerApprove('${data.id}')">
-                                <i class="bi bi-check-lg"></i>
-                            </button>
-                        ` : '<i class="bi bi-patch-check-fill text-warning fs-3"></i>'}
+                    <div class="d-flex justify-content-end mt-3 pt-2 border-top border-secondary border-opacity-25">
+                         <button class="btn-icon" onclick="editOrder('${order.id}')"><i class="bi bi-pencil-fill"></i></button>
+                         <button class="btn-icon text-danger" onclick="deleteOrder('${order.id}')"><i class="bi bi-trash"></i></button>
+                         ${order.status === 'pending' ? `<button class="btn-icon text-white" onclick="setStatus('${order.id}', 'shipped')"><i class="bi bi-truck"></i></button>` : ''}
+                         ${order.status !== 'paid' ? `<button class="btn-icon btn-collect" onclick="setStatus('${order.id}', 'paid')"><i class="bi bi-check-lg fw-bold"></i></button>` : ''}
                     </div>
                 </div>
             `;
-            orderListContainer.insertAdjacentHTML('beforeend', itemHTML);
+            orderListContainer.insertAdjacentHTML('beforeend', html);
         });
 
-        grandTotalEl.innerText = totalMoney.toLocaleString();
+        // Update Bottom Bar
         totalCountEl.innerText = count;
+        expectedTotalEl.innerText = expected.toLocaleString();
+        collectedTotalEl.innerText = collected.toLocaleString();
+
+        // Update Dashboard Data (Collected Money + Collected Count)
+        dashCollectedMoney.innerText = collected.toLocaleString();
+        dashCollectedCount.innerText = collectedCount; // Show Pair Count
+        
+        dashPendingMoney.innerText = (expected - collected).toLocaleString() + " Ks";
+        const percent = expected > 0 ? Math.round((collected / expected) * 100) : 0;
+        dashProgressBar.style.width = percent + "%";
     }
 
-    startDateInput.addEventListener('change', renderList);
-    endDateInput.addEventListener('change', renderList);
+    // --- FUNCTIONS ---
+    window.openStats = () => { statsOverlay.classList.add('active'); };
+    window.closeStats = () => { statsOverlay.classList.remove('active'); };
 
-    // Global Functions
-    window.triggerEdit = (id, name, address, price, image) => {
-        document.getElementById('editId').value = id;
-        document.getElementById('customerName').value = name;
-        document.getElementById('customerAddress').value = address;
-        document.getElementById('shoePrice').value = price;
-        document.getElementById('currentImage').value = image;
-        const btn = document.getElementById('submitBtn');
-        btn.innerText = "Update Order";
-        btn.classList.add('update-mode');
+    window.setStatus = async (id, status) => {
+        try { await updateDoc(doc(db, "orders", id), { status: status }); } catch (e) { alert(e.message); }
+    };
+
+    window.editOrder = (id) => {
+        const order = allOrders.find(o => o.id === id);
+        if (!order) return;
+        document.getElementById('editId').value = order.id;
+        document.getElementById('customerName').value = order.name;
+        document.getElementById('shoeSize').value = order.size || '';
+        document.getElementById('customerAddress').value = order.address;
+        document.getElementById('shoePrice').value = order.price;
+        document.getElementById('currentImage').value = order.image;
+        document.getElementById('submitBtn').innerText = "UPDATE ORDER";
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
-    window.triggerApprove = async (id) => {
-        if(confirm("Confirm approval? (Cannot be edited after)")) {
-            await updateDoc(doc(db, "orders", id), { status: 'approved' });
-        }
-    };
-
-    // New Delete Function
-    window.triggerDelete = async (id) => {
-        if(confirm("ဖျက်မည်မှာ သေချာပါသလား? (ပြန်ယူ၍ မရနိုင်ပါ)")) {
-            try {
-                await deleteDoc(doc(db, "orders", id));
-            } catch(e) {
-                alert("Error deleting: " + e.message);
-            }
-        }
+    window.deleteOrder = async (id) => {
+        if(confirm("Delete this order?")) await deleteDoc(doc(db, "orders", id));
     };
 
     window.resetForm = () => {
-        document.getElementById('orderForm').reset();
+        orderForm.reset();
         document.getElementById('editId').value = "";
         document.getElementById('currentImage').value = "";
-        const btn = document.getElementById('submitBtn');
-        btn.innerText = "Register Order";
-        btn.classList.remove('update-mode');
+        document.getElementById('submitBtn').innerText = "REGISTER ORDER";
     };
 
-    window.clearFilter = () => {
-        startDateInput.value = "";
-        endDateInput.value = "";
-        renderList();
-    }
+    searchInput.addEventListener('input', renderOrders);
 </script>
 
 </body>
